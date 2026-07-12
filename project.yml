@@ -19,7 +19,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.connorhountalas.Luma
         INFOPLIST_FILE: Luma/Info.plist
-        MARKETING_VERSION: 0.1.10
+        MARKETING_VERSION: 0.1.11
         CURRENT_PROJECT_VERSION: 1
         CODE_SIGN_STYLE: Automatic
         ENABLE_HARDENED_RUNTIME: YES

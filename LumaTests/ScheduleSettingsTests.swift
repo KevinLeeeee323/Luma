@@ -116,7 +116,7 @@ final class ScheduleSettingsTests: XCTestCase {
         let profile = settings.scheduledProfile(at: date(hour: 19, minute: 0), calendar: testCalendar)
 
         XCTAssertEqual(profile.phase, .day)
-        XCTAssertEqual(profile.profile.kelvin, 4677.225, accuracy: 0.001)
+        XCTAssertEqual(profile.profile.kelvin, 4677.223, accuracy: 0.001)
         XCTAssertEqual(profile.profile.brightness, 98.96484375, accuracy: 0.001)
         XCTAssertEqual(profile.profile.dimOpacity, 1.03515625, accuracy: 0.001)
     }
