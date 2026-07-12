@@ -9,8 +9,8 @@ enum ActivePhase: String, Codable, CaseIterable {
     var title: String {
         switch self {
         case .day: "Day"
-        case .night: "Night"
-        case .sleep: "Sleep"
+        case .night: "Evening"
+        case .sleep: "Bedtime"
         case .paused: "Paused"
         }
     }
@@ -123,7 +123,7 @@ struct ScheduleSettings: Codable, Equatable {
             return nil
         }
 
-        let daylightProgress = smoothstep(
+        let daylightProgress = smootherstep(
             edge0: Self.fullNightSolarElevationDegrees,
             edge1: Self.fullDaySolarElevationDegrees,
             value: elevation
@@ -147,7 +147,11 @@ struct ScheduleSettings: Codable, Equatable {
                 continue
             }
 
-            let progress = (offset + halfDuration) / duration
+            let progress = smootherstep(
+                edge0: 0,
+                edge1: 1,
+                value: (offset + halfDuration) / duration
+            )
             let distance = abs(offset)
             if nearest == nil || distance < nearest!.distance {
                 nearest = (boundary, distance, progress)
@@ -233,13 +237,13 @@ struct ScheduleSettings: Codable, Equatable {
         return max(seconds, 0)
     }
 
-    private func smoothstep(edge0: Double, edge1: Double, value: Double) -> Double {
+    private func smootherstep(edge0: Double, edge1: Double, value: Double) -> Double {
         guard edge0 != edge1 else {
             return value < edge0 ? 0 : 1
         }
 
         let progress = min(max((value - edge0) / (edge1 - edge0), 0), 1)
-        return progress * progress * (3 - (2 * progress))
+        return progress * progress * progress * (progress * ((progress * 6) - 15) + 10)
     }
 
     private func contains(_ time: TimeOfDay, start: TimeOfDay, end: TimeOfDay) -> Bool {

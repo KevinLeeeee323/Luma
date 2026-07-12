@@ -28,9 +28,13 @@ struct SettingsView: View {
     private var profilesTab: some View {
         Form {
             presetsSection
-            profileSection("Day", profile: $preferences.settings.day)
-            profileSection("Night", profile: $preferences.settings.night)
-            profileSection("Sleep", profile: $preferences.settings.sleep)
+            Section {
+                Text("Day covers working hours. Evening begins at the night boundary, and Bedtime temporarily overrides it during your sleep window.")
+                    .foregroundStyle(.secondary)
+            }
+            profileSection(ActivePhase.day.title, profile: $preferences.settings.day)
+            profileSection(ActivePhase.night.title, profile: $preferences.settings.night)
+            profileSection(ActivePhase.sleep.title, profile: $preferences.settings.sleep)
         }
         .formStyle(.grouped)
     }
@@ -38,7 +42,7 @@ struct SettingsView: View {
     private var scheduleTab: some View {
         Form {
             Section("Mode") {
-                Picker("Night schedule", selection: $preferences.settings.schedule.mode) {
+                Picker("Evening schedule", selection: $preferences.settings.schedule.mode) {
                     ForEach(ScheduleMode.allCases) { mode in
                         Text(mode.title).tag(mode)
                     }
@@ -52,13 +56,13 @@ struct SettingsView: View {
                 }
             }
 
-            Section(preferences.settings.schedule.mode == .sun ? "Manual fallback" : "Night") {
+            Section(preferences.settings.schedule.mode == .sun ? "Manual fallback" : ActivePhase.night.title) {
                 timePicker("Starts", time: $preferences.settings.schedule.nightStart)
                 timePicker("Ends", time: $preferences.settings.schedule.nightEnd)
             }
 
-            Section("Sleep") {
-                Toggle("Enable sleep profile", isOn: $preferences.settings.schedule.sleepEnabled)
+            Section(ActivePhase.sleep.title) {
+                Toggle("Enable bedtime profile", isOn: $preferences.settings.schedule.sleepEnabled)
                 timePicker("Bedtime", time: $preferences.settings.schedule.bedtime)
                 timePicker("Wake", time: $preferences.settings.schedule.wakeTime)
             }
@@ -74,7 +78,7 @@ struct SettingsView: View {
                     )
                 }
                 durationField(
-                    "Sleep",
+                    ActivePhase.sleep.title,
                     value: $preferences.settings.schedule.sleepTransitionSeconds,
                     range: 0...14_400
                 )

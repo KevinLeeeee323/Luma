@@ -25,10 +25,10 @@ struct TransitionCurve {
         return DisplayProfile.interpolated(from: start, to: target, progress: progress)
     }
 
-    /// Smoothstep easing: zero velocity at both ends, where abrupt changes are most visible.
+    /// Quintic smootherstep: zero velocity and acceleration at both endpoints.
     static func easeInOut(_ value: Double) -> Double {
         let t = min(max(value, 0), 1)
-        return t * t * (3 - 2 * t)
+        return t * t * t * (t * ((t * 6) - 15) + 10)
     }
 }
 

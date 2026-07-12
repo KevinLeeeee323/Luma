@@ -59,7 +59,7 @@ struct MenuBarView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 10) {
-                LumaMark(size: 20, color: LumaPalette.accent)
+                LumaMark(size: 20, color: headerPhaseColor)
 
                 Text(displayController.runtime.isPaused ? "Paused" : displayController.runtime.activePhase.title)
                     .font(.system(size: 13, weight: .semibold))
@@ -134,7 +134,13 @@ struct MenuBarView: View {
             return preferences.settings.schedule.mode == .sun ? "sun schedule" : "manual schedule"
         }
 
-        return "until \(transition.shortTimeString)"
+        return "\(transition.phase.title) at \(transition.date.shortTimeString)"
+    }
+
+    private var headerPhaseColor: Color {
+        displayController.runtime.isPaused
+            ? LumaPalette.secondaryText
+            : displayController.runtime.activePhase.timelineColor
     }
 
     private var pauseRow: some View {
@@ -199,7 +205,7 @@ struct MenuBarView: View {
     }
 
     private var phaseEditor: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             PhaseSegmentedControl(selection: $selectedPhase, phases: editablePhases)
 
             ProfileSliderRow(
@@ -291,7 +297,7 @@ struct MenuBarView: View {
         )
     }
 
-    private func nextPhaseChange(after date: Date) -> Date? {
+    private func nextPhaseChange(after date: Date) -> (date: Date, phase: ActivePhase)? {
         let schedule = preferences.settings.schedule
         let calendar = Calendar.current
         let currentPhase = schedule.phase(at: date, calendar: calendar)
@@ -302,8 +308,9 @@ struct MenuBarView: View {
                 continue
             }
 
-            if schedule.phase(at: candidate, calendar: calendar) != currentPhase {
-                return candidate
+            let candidatePhase = schedule.phase(at: candidate, calendar: calendar)
+            if candidatePhase != currentPhase {
+                return (candidate, candidatePhase)
             }
         }
 
@@ -571,7 +578,7 @@ private struct PhaseSegmentedControl: View {
                         .overlay {
                             if selection == phase {
                                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .stroke(.white.opacity(0.055), lineWidth: 0.5)
+                                    .stroke(.white.opacity(0.10), lineWidth: 0.5)
                             }
                         }
                 }
@@ -622,7 +629,6 @@ private struct FooterIconButton: View {
         }
         .buttonStyle(.plain)
         .help(help)
-        .background(.clear, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
     }
 }
 
@@ -661,7 +667,7 @@ private enum LumaPalette {
     static let controlFill = Color.white.opacity(0.045)
     static let chipFill = Color.white.opacity(0.04)
     static let segmentFill = Color.black.opacity(0.25)
-    static let segmentSelectedFill = Color.white.opacity(0.08)
+    static let segmentSelectedFill = Color.white.opacity(0.12)
     static let border = Color.white.opacity(0.08)
     static let subtleBorder = Color.white.opacity(0.055)
     static let primaryText = Color(red: 0.96, green: 0.94, blue: 0.91)

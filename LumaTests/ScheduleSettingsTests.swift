@@ -8,6 +8,15 @@ final class ScheduleSettingsTests: XCTestCase {
         return calendar
     }
 
+    func testPhaseTitlesUseUserFacingDayParts() {
+        XCTAssertEqual(ActivePhase.day.title, "Day")
+        XCTAssertEqual(ActivePhase.night.title, "Evening")
+        XCTAssertEqual(ActivePhase.sleep.title, "Bedtime")
+        XCTAssertEqual(ActivePhase.paused.title, "Paused")
+        XCTAssertEqual(ActivePhase.night.rawValue, "night")
+        XCTAssertEqual(ActivePhase.sleep.rawValue, "sleep")
+    }
+
     func testDefaultScheduleUsesManualHoursWithoutSunCoordinates() {
         let schedule = ScheduleSettings()
 
@@ -84,9 +93,9 @@ final class ScheduleSettingsTests: XCTestCase {
 
         XCTAssertEqual(beforeSunset.from, .day)
         XCTAssertEqual(beforeSunset.to, .night)
-        XCTAssertEqual(beforeSunset.progress, 0.25, accuracy: 0.001)
+        XCTAssertEqual(beforeSunset.progress, 0.103515625, accuracy: 0.001)
         XCTAssertEqual(atSunset.progress, 0.5, accuracy: 0.001)
-        XCTAssertEqual(afterSunset.progress, 0.75, accuracy: 0.001)
+        XCTAssertEqual(afterSunset.progress, 0.896484375, accuracy: 0.001)
         XCTAssertNil(schedule.phaseTransition(at: date(hour: 17, minute: 59), calendar: testCalendar))
     }
 
@@ -107,9 +116,9 @@ final class ScheduleSettingsTests: XCTestCase {
         let profile = settings.scheduledProfile(at: date(hour: 19, minute: 0), calendar: testCalendar)
 
         XCTAssertEqual(profile.phase, .day)
-        XCTAssertEqual(profile.profile.kelvin, 4500, accuracy: 0.001)
-        XCTAssertEqual(profile.profile.brightness, 97.5, accuracy: 0.001)
-        XCTAssertEqual(profile.profile.dimOpacity, 2.5, accuracy: 0.001)
+        XCTAssertEqual(profile.profile.kelvin, 4677.225, accuracy: 0.001)
+        XCTAssertEqual(profile.profile.brightness, 98.96484375, accuracy: 0.001)
+        XCTAssertEqual(profile.profile.dimOpacity, 1.03515625, accuracy: 0.001)
     }
 
     func testSunScheduleUsesSolarElevationForContinuousProfiles() throws {

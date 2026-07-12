@@ -28,6 +28,24 @@ final class TransitionCurveTests: XCTestCase {
         XCTAssertGreaterThan(TransitionCurve.easeInOut(0.9), 0.9)
     }
 
+    func testEaseInOutUsesQuinticSmootherstep() {
+        XCTAssertEqual(TransitionCurve.easeInOut(0.25), 0.103515625, accuracy: 1e-9)
+        XCTAssertEqual(TransitionCurve.easeInOut(0.75), 0.896484375, accuracy: 1e-9)
+    }
+
+    func testKelvinInterpolationUsesReciprocalTemperature() {
+        let start = DisplayProfile(kelvin: 6500, brightness: 100, dimOpacity: 0)
+        let target = DisplayProfile(kelvin: 2500, brightness: 80, dimOpacity: 20)
+
+        let midpoint = DisplayProfile.interpolated(from: start, to: target, progress: 0.5)
+
+        XCTAssertEqual(midpoint.kelvin, 3611.111, accuracy: 0.001)
+        XCTAssertEqual(midpoint.brightness, 90, accuracy: 0.001)
+        XCTAssertEqual(midpoint.dimOpacity, 10, accuracy: 0.001)
+        XCTAssertEqual(DisplayProfile.interpolated(from: start, to: target, progress: 0), start)
+        XCTAssertEqual(DisplayProfile.interpolated(from: start, to: target, progress: 1), target)
+    }
+
     func testStandardCurveStepCount() {
         let curve = TransitionCurve.standard
         XCTAssertGreaterThanOrEqual(curve.stepCount, 30, "Fewer steps than this reads as a visible staircase")

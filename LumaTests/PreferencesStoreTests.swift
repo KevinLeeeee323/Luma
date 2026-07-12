@@ -4,10 +4,11 @@ import XCTest
 @MainActor
 final class PreferencesStoreTests: XCTestCase {
     private let settingsKey = "LumaSettings.v1"
-    private let presetProfileMigrationKey = "LumaSettings.presetProfilesRetuned.v4"
+    private let presetProfileMigrationKey = "LumaSettings.presetProfilesRetuned.v5"
+    private let previousPresetProfileMigrationKey = "LumaSettings.presetProfilesRetuned.v4"
     private let launchAtLoginMigrationKey = "LumaSettings.launchAtLoginDefaulted.v2"
 
-    func testBuiltInPresetProfilesRefreshOnFirstMigration() throws {
+    func testV4BuiltInPresetRefreshPreservesOneHourTransitionPreferences() throws {
         let defaults = try makeDefaults()
         var oldBalanced = LumaSettings(
             selectedPreset: .balanced,
@@ -25,6 +26,21 @@ final class PreferencesStoreTests: XCTestCase {
         XCTAssertEqual(store.settings.day, balanced.day)
         XCTAssertEqual(store.settings.night, balanced.night)
         XCTAssertEqual(store.settings.sleep, balanced.sleep)
+        XCTAssertEqual(store.settings.schedule.dayNightTransitionSeconds, 3_600)
+        XCTAssertEqual(store.settings.schedule.sleepTransitionSeconds, 3_600)
+        XCTAssertTrue(defaults.bool(forKey: presetProfileMigrationKey))
+    }
+
+    func testPreV4BuiltInPresetMigratesLegacyTransitionDefaults() throws {
+        let defaults = try makeDefaults()
+        defaults.set(false, forKey: previousPresetProfileMigrationKey)
+        var oldBalanced = LumaSettings(selectedPreset: .balanced)
+        oldBalanced.schedule.dayNightTransitionSeconds = 3_600
+        oldBalanced.schedule.sleepTransitionSeconds = 3_600
+        defaults.set(try JSONEncoder().encode(oldBalanced), forKey: settingsKey)
+
+        let store = PreferencesStore(defaults: defaults)
+
         XCTAssertEqual(store.settings.schedule.dayNightTransitionSeconds, ScheduleSettings.defaultDayNightTransitionSeconds)
         XCTAssertEqual(store.settings.schedule.sleepTransitionSeconds, ScheduleSettings.defaultSleepTransitionSeconds)
         XCTAssertTrue(defaults.bool(forKey: presetProfileMigrationKey))
@@ -79,6 +95,7 @@ final class PreferencesStoreTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         defaults.removePersistentDomain(forName: suiteName)
         defaults.set(true, forKey: launchAtLoginMigrationKey)
+        defaults.set(true, forKey: previousPresetProfileMigrationKey)
         return defaults
     }
 }

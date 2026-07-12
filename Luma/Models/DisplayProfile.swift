@@ -7,9 +7,9 @@ struct DisplayProfile: Codable, Equatable {
 
     /// Approximates an untouched display; used as the visual endpoint when pausing.
     static let neutral = DisplayProfile(kelvin: 6500, brightness: 100, dimOpacity: 0)
-    static let dayDefault = DisplayProfile(kelvin: 4300, brightness: 100, dimOpacity: 0)
-    static let nightDefault = DisplayProfile(kelvin: 3700, brightness: 96, dimOpacity: 3)
-    static let sleepDefault = DisplayProfile(kelvin: 3100, brightness: 90, dimOpacity: 10)
+    static let dayDefault = DisplayProfile(kelvin: 5200, brightness: 100, dimOpacity: 0)
+    static let nightDefault = DisplayProfile(kelvin: 3900, brightness: 97, dimOpacity: 2)
+    static let sleepDefault = DisplayProfile(kelvin: 3000, brightness: 90, dimOpacity: 10)
 
     /// User-adjustable bounds for each component, shared by every profile slider.
     static let kelvinRange: ClosedRange<Double> = 1000...10000
@@ -26,8 +26,15 @@ struct DisplayProfile: Codable, Equatable {
 
     static func interpolated(from start: DisplayProfile, to target: DisplayProfile, progress: Double) -> DisplayProfile {
         let progress = min(max(progress, 0), 1)
+        if progress == 0 { return start }
+        if progress == 1 { return target }
+
+        let startMired = 1_000_000 / max(start.kelvin, 1)
+        let targetMired = 1_000_000 / max(target.kelvin, 1)
+        let interpolatedMired = startMired + (targetMired - startMired) * progress
+
         return DisplayProfile(
-            kelvin: start.kelvin + (target.kelvin - start.kelvin) * progress,
+            kelvin: 1_000_000 / interpolatedMired,
             brightness: start.brightness + (target.brightness - start.brightness) * progress,
             dimOpacity: start.dimOpacity + (target.dimOpacity - start.dimOpacity) * progress
         )

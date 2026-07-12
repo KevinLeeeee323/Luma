@@ -11,7 +11,7 @@ final class LumaPresetTests: XCTestCase {
             XCTAssertGreaterThan(profiles[index - 1].night.kelvin, profiles[index].night.kelvin)
             XCTAssertGreaterThan(profiles[index - 1].sleep.kelvin, profiles[index].sleep.kelvin)
             XCTAssertLessThanOrEqual(profiles[index - 1].day.dimOpacity, profiles[index].day.dimOpacity)
-            XCTAssertLessThan(profiles[index - 1].night.dimOpacity, profiles[index].night.dimOpacity)
+            XCTAssertLessThanOrEqual(profiles[index - 1].night.dimOpacity, profiles[index].night.dimOpacity)
             XCTAssertLessThan(profiles[index - 1].sleep.dimOpacity, profiles[index].sleep.dimOpacity)
         }
     }
@@ -22,17 +22,27 @@ final class LumaPresetTests: XCTestCase {
 
             XCTAssertGreaterThan(profiles.day.kelvin, profiles.night.kelvin)
             XCTAssertGreaterThan(profiles.night.kelvin, profiles.sleep.kelvin)
+            XCTAssertGreaterThanOrEqual(profiles.day.brightness, profiles.night.brightness)
+            XCTAssertGreaterThanOrEqual(profiles.night.brightness, profiles.sleep.brightness)
             XCTAssertLessThanOrEqual(profiles.day.dimOpacity, profiles.night.dimOpacity)
             XCTAssertLessThan(profiles.night.dimOpacity, profiles.sleep.dimOpacity)
         }
     }
 
-    func testEverydayPresetsKeepDayNightChangesGentle() throws {
+    func testBalancedPresetHasNaturalPhaseTargets() throws {
+        let balanced = try XCTUnwrap(LumaPreset.balanced.profiles)
+
+        XCTAssertEqual(balanced.day, DisplayProfile(kelvin: 5200, brightness: 100, dimOpacity: 0))
+        XCTAssertEqual(balanced.night, DisplayProfile(kelvin: 3900, brightness: 97, dimOpacity: 2))
+        XCTAssertEqual(balanced.sleep, DisplayProfile(kelvin: 3000, brightness: 90, dimOpacity: 10))
+    }
+
+    func testEverydayPresetsKeepDayNightChangesPractical() throws {
         let subtle = try XCTUnwrap(LumaPreset.subtle.profiles)
         let balanced = try XCTUnwrap(LumaPreset.balanced.profiles)
 
-        XCTAssertLessThanOrEqual(subtle.day.kelvin - subtle.night.kelvin, 600)
-        XCTAssertLessThanOrEqual(balanced.day.kelvin - balanced.night.kelvin, 700)
+        XCTAssertLessThanOrEqual(subtle.day.kelvin - subtle.night.kelvin, 1_500)
+        XCTAssertLessThanOrEqual(balanced.day.kelvin - balanced.night.kelvin, 1_500)
         XCTAssertLessThanOrEqual(subtle.night.dimOpacity - subtle.day.dimOpacity, 2)
         XCTAssertLessThanOrEqual(balanced.night.dimOpacity - balanced.day.dimOpacity, 3)
     }
@@ -49,6 +59,16 @@ final class LumaPresetTests: XCTestCase {
                 XCTAssertLessThanOrEqual(profile.brightness, 150)
                 XCTAssertGreaterThanOrEqual(profile.dimOpacity, 0)
                 XCTAssertLessThanOrEqual(profile.dimOpacity, 85)
+            }
+        }
+    }
+
+    func testPresetDimValuesMatchWholePercentControls() {
+        for preset in LumaPreset.allCases where preset != .custom {
+            let profiles = preset.profiles!
+
+            for profile in [profiles.day, profiles.night, profiles.sleep] {
+                XCTAssertEqual(profile.dimOpacity, profile.dimOpacity.rounded())
             }
         }
     }
