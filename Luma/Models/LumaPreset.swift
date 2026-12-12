@@ -15,29 +15,29 @@ enum LumaPreset: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .clear: "Clear"
-        case .barely: "Light"
-        case .subtle: "Subtle"
-        case .balanced: "Balanced"
-        case .high: "Strong"
-        case .deep: "Deep"
-        case .reading: "Reading"
-        case .lateNight: "Late Night"
-        case .custom: "Custom"
+        case .clear: L10n.string("Clear")
+        case .barely: L10n.string("Light")
+        case .subtle: L10n.string("Subtle")
+        case .balanced: L10n.string("Balanced")
+        case .high: L10n.string("Strong")
+        case .deep: L10n.string("Deep")
+        case .reading: L10n.string("Reading")
+        case .lateNight: L10n.string("Late Night")
+        case .custom: L10n.string("Custom")
         }
     }
 
     var detail: String {
         switch self {
-        case .clear: "Near-neutral with no dimming"
-        case .barely: "Light evening warmth"
-        case .subtle: "Soft warmth and mild dimming"
-        case .balanced: "Daily default"
-        case .high: "Strong evening warmth"
-        case .deep: "Strong nighttime protection"
-        case .reading: "Warm, paper-like evening tone"
-        case .lateNight: "Very warm and dim for late work"
-        case .custom: "Manual profile settings"
+        case .clear: L10n.string("Near-neutral with no dimming")
+        case .barely: L10n.string("Light evening warmth")
+        case .subtle: L10n.string("Soft warmth and mild dimming")
+        case .balanced: L10n.string("Daily default")
+        case .high: L10n.string("Strong evening warmth")
+        case .deep: L10n.string("Strong nighttime protection")
+        case .reading: L10n.string("Warm, paper-like evening tone")
+        case .lateNight: L10n.string("Very warm and dim for late work")
+        case .custom: L10n.string("Manual profile settings")
         }
     }
 
@@ -97,7 +97,7 @@ enum LumaPreset: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-struct PresetProfiles: Equatable {
+struct PresetProfiles: Codable, Equatable {
     var day: DisplayProfile
     var night: DisplayProfile
     var sleep: DisplayProfile

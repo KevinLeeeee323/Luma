@@ -9,7 +9,6 @@ struct MenuBarView: View {
 
     private let editablePhases: [ActivePhase] = [.day, .night, .sleep]
     private let presetOptions = LumaPreset.allCases
-    private let quickPresetOptions: [LumaPreset] = [.clear, .barely, .subtle, .balanced, .high, .deep]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,12 +22,6 @@ struct MenuBarView: View {
             pauseRow
                 .padding(.horizontal, 14)
                 .padding(.bottom, 12)
-
-            Hairline()
-
-            presetControls
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
 
             Hairline()
 
@@ -58,17 +51,23 @@ struct MenuBarView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 10) {
-                LumaMark(size: 20, color: headerPhaseColor)
+            HStack(alignment: .center, spacing: 10) {
+                HStack(alignment: .center, spacing: 10) {
+                    LumaMark(size: 20, color: headerPhaseColor)
 
-                Text(displayController.runtime.isPaused ? "Paused" : displayController.runtime.activePhase.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(LumaPalette.primaryText)
+                    Text(displayController.runtime.isPaused ? L10n.string("Paused") : displayController.runtime.activePhase.title)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(LumaPalette.primaryText)
+                }
+                .frame(height: 28, alignment: .center)
 
                 Spacer(minLength: 8)
 
                 presetMenu
+                    .frame(height: 28, alignment: .center)
+                    .padding(.trailing, -4)
             }
+            .frame(height: 28)
 
             Text(statusDetail)
                 .font(.system(size: 11))
@@ -84,57 +83,40 @@ struct MenuBarView: View {
     }
 
     private var presetMenu: some View {
-        Menu {
+        Picker("Display preset", selection: Binding(
+            get: { preferences.settings.selectedPreset },
+            set: { preferences.applyPreset($0) }
+        )) {
             ForEach(presetOptions) { preset in
-                Button(preset.title) {
-                    preferences.applyPreset(preset)
-                }
-            }
-        } label: {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(LumaPalette.accent)
-                    .frame(width: 7, height: 7)
-                    .shadow(color: LumaPalette.accent.opacity(0.65), radius: 4)
-
-                Text(preferences.settings.selectedPreset.title)
-                    .font(.system(size: 11))
-                    .lineLimit(1)
-
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
-                    .foregroundStyle(LumaPalette.secondaryText)
-            }
-            .foregroundStyle(LumaPalette.primaryText)
-            .padding(.horizontal, 8)
-            .frame(height: 22)
-            .background(LumaPalette.controlFill, in: Capsule())
-            .overlay {
-                Capsule()
-                    .stroke(LumaPalette.border, lineWidth: 0.5)
+                Text(preset.title).tag(preset)
             }
         }
-        .buttonStyle(.plain)
-        .menuStyle(.borderlessButton)
-        .frame(maxWidth: 124)
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .controlSize(.regular)
+        .tint(LumaPalette.primaryText)
+        .frame(width: 112)
+        .accessibilityLabel("Display preset")
+        .accessibilityValue(preferences.settings.selectedPreset.title)
+        .help("Choose a display preset")
     }
 
     private var statusDetail: String {
         if displayController.runtime.isPaused {
-            return "Display reset to normal"
+            return L10n.string("Display reset to normal")
         }
 
         let profile = displayController.runtime.lastAppliedProfile
-        let fallback = displayController.runtime.usedOverlayFallback ? " · Overlay" : ""
+        let fallback = displayController.runtime.usedOverlayFallback ? " · \(L10n.string("Overlay"))" : ""
         return "\(profile.kelvinText) · \(profile.brightnessText) · \(nextTransitionText)\(fallback)"
     }
 
     private var nextTransitionText: String {
         guard let transition = nextPhaseChange(after: now) else {
-            return preferences.settings.schedule.mode == .sun ? "sun schedule" : "manual schedule"
+            return L10n.string(preferences.settings.schedule.mode == .sun ? "sun schedule" : "manual schedule")
         }
 
-        return "\(transition.phase.title) at \(transition.date.shortTimeString)"
+        return L10n.format("%@ at %@", transition.phase.title, transition.date.shortTimeString)
     }
 
     private var headerPhaseColor: Color {
@@ -170,40 +152,6 @@ struct MenuBarView: View {
         }
     }
 
-    private var presetControls: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Strength")
-                .font(.system(size: 10.5, weight: .semibold))
-                .tracking(0.6)
-                .textCase(.uppercase)
-                .foregroundStyle(LumaPalette.captionText)
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 5) {
-                    ForEach(Array(quickPresetOptions.prefix(4))) { preset in
-                        PresetChip(
-                            title: preset.title,
-                            isSelected: preferences.settings.selectedPreset == preset
-                        ) {
-                            preferences.applyPreset(preset)
-                        }
-                    }
-                }
-
-                HStack(spacing: 5) {
-                    ForEach(Array(quickPresetOptions.suffix(2))) { preset in
-                        PresetChip(
-                            title: preset.title,
-                            isSelected: preferences.settings.selectedPreset == preset
-                        ) {
-                            preferences.applyPreset(preset)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
     private var phaseEditor: some View {
         VStack(alignment: .leading, spacing: 12) {
             PhaseSegmentedControl(selection: $selectedPhase, phases: editablePhases)
@@ -223,6 +171,7 @@ struct MenuBarView: View {
                 step: 1,
                 format: { "\(Int($0))%" }
             )
+            .help("Brightness adjusts the image signal, not hardware backlight. It is not applied in overlay fallback.")
 
             ProfileSliderRow(
                 title: "Dim",
@@ -231,6 +180,7 @@ struct MenuBarView: View {
                 step: 1,
                 format: { "\(Int($0))%" }
             )
+            .help("Dim further reduces the gamma signal, or increases overlay opacity when fallback is in use.")
         }
     }
 
@@ -298,23 +248,7 @@ struct MenuBarView: View {
     }
 
     private func nextPhaseChange(after date: Date) -> (date: Date, phase: ActivePhase)? {
-        let schedule = preferences.settings.schedule
-        let calendar = Calendar.current
-        let currentPhase = schedule.phase(at: date, calendar: calendar)
-        let roundedDate = calendar.date(bySetting: .second, value: 0, of: date) ?? date
-
-        for minute in 1...1_440 {
-            guard let candidate = calendar.date(byAdding: .minute, value: minute, to: roundedDate) else {
-                continue
-            }
-
-            let candidatePhase = schedule.phase(at: candidate, calendar: calendar)
-            if candidatePhase != currentPhase {
-                return (candidate, candidatePhase)
-            }
-        }
-
-        return nil
+        preferences.settings.schedule.nextPhaseChange(after: date)
     }
 
     private func normalized(_ phase: ActivePhase) -> ActivePhase {
@@ -322,24 +256,31 @@ struct MenuBarView: View {
     }
 }
 
-private struct DayArcView: View {
+/// Shared vector preview for the menu bar and Schedule settings.
+struct DayArcView: View {
+    @Environment(\.colorScheme) private var colorScheme
     let schedule: ScheduleSettings
     let now: Date
+    var showsFullDayLabels = false
 
     private let calendar = Calendar.current
+    private var isDark: Bool { colorScheme == .dark }
+    private var intervals: [PhaseInterval] { schedule.phaseIntervals(on: now, calendar: calendar) }
+    private var dayStart: Date { calendar.startOfDay(for: now) }
+    private var dayEnd: Date { calendar.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart.addingTimeInterval(86_400) }
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .bottomLeading) {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(LumaPalette.arcBase)
+                    .fill(isDark ? Color(red: 0.10, green: 0.085, blue: 0.07) : Color(red: 1, green: 0.97, blue: 0.91))
 
                 LinearGradient(
                     stops: [
-                        .init(color: .black.opacity(0.42), location: 0),
+                        .init(color: .black.opacity(isDark ? 0.42 : 0.04), location: 0),
                         .init(color: .clear, location: 0.32),
                         .init(color: .clear, location: 0.72),
-                        .init(color: .black.opacity(0.24), location: 1)
+                        .init(color: .black.opacity(isDark ? 0.24 : 0.02), location: 1)
                     ],
                     startPoint: .top,
                     endPoint: .bottom
@@ -347,20 +288,20 @@ private struct DayArcView: View {
 
                 LinearGradient(
                     stops: [
-                        .init(color: .black.opacity(0.52), location: 0),
-                        .init(color: LumaPalette.dayBand.opacity(0.12), location: 0.30),
-                        .init(color: LumaPalette.dayBand.opacity(0.14), location: 0.62),
-                        .init(color: LumaPalette.nightBand.opacity(0.30), location: 0.86),
-                        .init(color: .black.opacity(0.48), location: 1)
+                        .init(color: .black.opacity(isDark ? 0.52 : 0.04), location: 0),
+                        .init(color: LumaPalette.dayBand.opacity(isDark ? 0.12 : 0.30), location: 0.30),
+                        .init(color: LumaPalette.dayBand.opacity(isDark ? 0.14 : 0.32), location: 0.62),
+                        .init(color: LumaPalette.nightBand.opacity(isDark ? 0.30 : 0.18), location: 0.86),
+                        .init(color: .black.opacity(isDark ? 0.48 : 0.05), location: 1)
                     ],
                     startPoint: .leading,
                     endPoint: .trailing
                 )
 
-                ForEach(timelineSegments) { segment in
-                    segment.phase.timelineColor
-                        .frame(width: max(1, proxy.size.width * segment.widthFraction), height: 8)
-                        .offset(x: proxy.size.width * segment.startFraction)
+                ForEach(intervals) { interval in
+                    interval.phase.timelineColor
+                        .frame(width: proxy.size.width * (fraction(interval.end) - fraction(interval.start)), height: showsFullDayLabels ? 10 : 8)
+                        .offset(x: proxy.size.width * fraction(interval.start))
                         .opacity(0.9)
                 }
 
@@ -371,60 +312,30 @@ private struct DayArcView: View {
             .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(LumaPalette.subtleBorder, lineWidth: 0.5)
+                    .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
             }
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Daily schedule preview")
+        .accessibilityValue(intervals.map { L10n.format("%@: %@ to %@", $0.phase.title, $0.start.shortTimeString, $0.end.shortTimeString) }.joined(separator: ", "))
+        .help("The colored band shows your scheduled phases. The dot marks the current time.")
     }
 
-    private var timelineSegments: [TimelineSegment] {
-        let startOfDay = calendar.startOfDay(for: now)
-        let boundaries = timelineBoundaries(startOfDay: startOfDay)
-        var segments: [TimelineSegment] = []
-
-        for index in 0..<(boundaries.count - 1) {
-            let start = boundaries[index]
-            let end = boundaries[index + 1]
-            guard end > start else {
-                continue
-            }
-
-            let midpoint = start + ((end - start) / 2)
-            let midpointDate = calendar.date(byAdding: .minute, value: midpoint, to: startOfDay) ?? startOfDay
-            let phase = schedule.phase(at: midpointDate, calendar: calendar)
-            segments.append(TimelineSegment(startMinute: start, endMinute: end, phase: phase))
-        }
-
-        return segments
+    private func fraction(_ date: Date) -> Double {
+        min(max(date.timeIntervalSince(dayStart) / dayEnd.timeIntervalSince(dayStart), 0), 1)
     }
 
-    private func timelineBoundaries(startOfDay: Date) -> [Int] {
-        var boundaries = Set([0, 1_440])
-
-        if schedule.sleepEnabled {
-            boundaries.insert(schedule.bedtime.minutesSinceMidnight)
-            boundaries.insert(schedule.wakeTime.minutesSinceMidnight)
-        }
-
-        if schedule.mode == .sun,
-           let events = schedule.sunEvents(on: startOfDay, calendar: calendar) {
-            boundaries.insert(minuteOfDay(for: events.sunrise))
-            boundaries.insert(minuteOfDay(for: events.sunset))
-        } else {
-            boundaries.insert(schedule.nightStart.minutesSinceMidnight)
-            boundaries.insert(schedule.nightEnd.minutesSinceMidnight)
-        }
-
-        return boundaries
-            .filter { (0...1_440).contains($0) }
-            .sorted()
+    private func date(atMinute minute: Int) -> Date {
+        if minute == 1_440 { return dayEnd }
+        return calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: dayStart) ?? dayStart
     }
 
     private func tickLabels(in size: CGSize) -> some View {
-        ForEach(TimelineTick.defaults) { tick in
+        ForEach(showsFullDayLabels ? TimelineTick.fullDay : TimelineTick.defaults) { tick in
             Text(tick.label)
-                .font(.system(size: 9.5, design: .monospaced))
-                .foregroundStyle(LumaPalette.arcLabel)
-                .position(x: size.width * tick.fraction, y: 14)
+                .font(.system(size: showsFullDayLabels ? 11 : 9.5, design: .monospaced))
+                .foregroundStyle(Color.primary.opacity(0.5))
+                .position(x: min(max(size.width * fraction(date(atMinute: tick.minute)), 24), size.width - 24), y: size.height * 0.18)
         }
     }
 
@@ -433,14 +344,14 @@ private struct DayArcView: View {
 
         return ZStack {
             Image(systemName: "sun.max.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(LumaPalette.dayBand.opacity(0.92))
-                .position(x: size.width * points.sunrise, y: 40)
+                .font(.system(size: showsFullDayLabels ? 15 : 11, weight: .semibold))
+                .foregroundStyle(isDark ? LumaPalette.dayBand : Color(red: 0.62, green: 0.36, blue: 0.06))
+                .position(x: size.width * points.sunrise, y: size.height * 0.51)
 
             Image(systemName: "moon.fill")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.system(size: showsFullDayLabels ? 15 : 11, weight: .semibold))
                 .foregroundStyle(LumaPalette.nightBand.opacity(0.92))
-                .position(x: size.width * points.sunset, y: 40)
+                .position(x: size.width * points.sunset, y: size.height * 0.51)
         }
     }
 
@@ -449,19 +360,19 @@ private struct DayArcView: View {
 
         return ZStack {
             Rectangle()
-                .fill(.white.opacity(0.18))
+                .fill(Color.primary.opacity(0.18))
                 .frame(width: 1)
                 .position(x: x, y: size.height / 2)
 
             Circle()
-                .fill(.white)
+                .fill(isDark ? Color.white : Color(red: 0.30, green: 0.22, blue: 0.12))
                 .frame(width: 12, height: 12)
                 .shadow(color: LumaPalette.dayBand.opacity(0.75), radius: 8)
                 .overlay {
                     Circle()
-                        .stroke(.white.opacity(0.18), lineWidth: 6)
+                        .stroke(Color.primary.opacity(0.12), lineWidth: 6)
                 }
-                .position(x: x, y: 56)
+                .position(x: x, y: size.height * 0.72)
         }
     }
 
@@ -469,42 +380,19 @@ private struct DayArcView: View {
         if schedule.mode == .sun,
            let events = schedule.sunEvents(on: now, calendar: calendar) {
             return (
-                Double(minuteOfDay(for: events.sunrise)) / 1_440,
-                Double(minuteOfDay(for: events.sunset)) / 1_440
+                fraction(events.sunrise),
+                fraction(events.sunset)
             )
         }
 
         return (
-            Double(schedule.nightEnd.minutesSinceMidnight) / 1_440,
-            Double(schedule.nightStart.minutesSinceMidnight) / 1_440
+            fraction(date(atMinute: schedule.nightEnd.minutesSinceMidnight)),
+            fraction(date(atMinute: schedule.nightStart.minutesSinceMidnight))
         )
     }
 
     private var currentFraction: Double {
-        Double(minuteOfDay(for: now)) / 1_440
-    }
-
-    private func minuteOfDay(for date: Date) -> Int {
-        let components = calendar.dateComponents([.hour, .minute], from: date)
-        return min(max((components.hour ?? 0) * 60 + (components.minute ?? 0), 0), 1_440)
-    }
-}
-
-private struct TimelineSegment: Identifiable {
-    let startMinute: Int
-    let endMinute: Int
-    let phase: ActivePhase
-
-    var id: String {
-        "\(startMinute)-\(endMinute)-\(phase.rawValue)"
-    }
-
-    var startFraction: Double {
-        Double(startMinute) / 1_440
-    }
-
-    var widthFraction: Double {
-        Double(endMinute - startMinute) / 1_440
+        fraction(now)
     }
 }
 
@@ -516,17 +404,17 @@ private struct TimelineTick: Identifiable {
         minute
     }
 
-    var fraction: Double {
-        Double(minute) / 1_440
-    }
-
     static let defaults = [
-        TimelineTick(minute: 4 * 60, label: "4a"),
-        TimelineTick(minute: 6 * 60, label: "6a"),
-        TimelineTick(minute: 12 * 60, label: "12p"),
-        TimelineTick(minute: 18 * 60, label: "6p"),
-        TimelineTick(minute: 21 * 60, label: "9p")
+        TimelineTick(minute: 4 * 60, label: L10n.string("4a")),
+        TimelineTick(minute: 6 * 60, label: L10n.string("6a")),
+        TimelineTick(minute: 12 * 60, label: L10n.string("12p")),
+        TimelineTick(minute: 18 * 60, label: L10n.string("6p")),
+        TimelineTick(minute: 21 * 60, label: L10n.string("9p"))
     ]
+
+    static let fullDay = [0, 6, 12, 18, 24].map {
+        TimelineTick(minute: $0 * 60, label: String(format: "%02d:00", $0))
+    }
 }
 
 private struct ProfileSliderRow: View {
@@ -538,7 +426,7 @@ private struct ProfileSliderRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(title)
+            Text(L10n.string(title))
                 .font(.system(size: 12))
                 .foregroundStyle(LumaPalette.primaryText)
                 .frame(width: 72, alignment: .leading)
@@ -571,6 +459,8 @@ private struct PhaseSegmentedControl: View {
                         .foregroundStyle(selection == phase ? LumaPalette.primaryText : LumaPalette.secondaryText)
                         .frame(maxWidth: .infinity)
                         .frame(height: 24)
+                        // Plain buttons otherwise leave transparent label space outside the hit region.
+                        .contentShape(Rectangle())
                         .background(
                             selection == phase ? LumaPalette.segmentSelectedFill : .clear,
                             in: RoundedRectangle(cornerRadius: 5, style: .continuous)
@@ -583,34 +473,11 @@ private struct PhaseSegmentedControl: View {
                         }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == phase ? .isSelected : [])
             }
         }
         .padding(2)
         .background(LumaPalette.segmentFill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-    }
-}
-
-private struct PresetChip: View {
-    let title: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 11))
-                .lineLimit(1)
-                .minimumScaleFactor(0.78)
-                .foregroundStyle(isSelected ? LumaPalette.accent : LumaPalette.secondaryText)
-                .padding(.horizontal, 9)
-                .frame(height: 25)
-                .background(isSelected ? LumaPalette.accent.opacity(0.18) : LumaPalette.chipFill, in: Capsule())
-                .overlay {
-                    Capsule()
-                        .stroke(isSelected ? LumaPalette.accent.opacity(0.35) : .clear, lineWidth: 0.5)
-                }
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -628,7 +495,7 @@ private struct FooterIconButton: View {
                 .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
         }
         .buttonStyle(.plain)
-        .help(help)
+        .help(Text(L10n.string(help)))
     }
 }
 
@@ -665,29 +532,18 @@ private enum LumaPalette {
     static let popoverBackground = Color(red: 0.12, green: 0.10, blue: 0.09).opacity(0.96)
     static let footerFill = Color.black.opacity(0.18)
     static let controlFill = Color.white.opacity(0.045)
-    static let chipFill = Color.white.opacity(0.04)
     static let segmentFill = Color.black.opacity(0.25)
     static let segmentSelectedFill = Color.white.opacity(0.12)
     static let border = Color.white.opacity(0.08)
     static let subtleBorder = Color.white.opacity(0.055)
     static let primaryText = Color(red: 0.96, green: 0.94, blue: 0.91)
     static let secondaryText = primaryText.opacity(0.58)
-    static let captionText = primaryText.opacity(0.42)
-    static let arcLabel = primaryText.opacity(0.45)
-    static let arcBase = LinearGradient(
-        colors: [
-            Color.white.opacity(0.035),
-            Color.black.opacity(0.15)
-        ],
-        startPoint: .top,
-        endPoint: .bottom
-    )
     static let dayBand = Color(red: 0.96, green: 0.74, blue: 0.42)
     static let nightBand = Color(red: 0.86, green: 0.39, blue: 0.18)
     static let sleepBand = Color(red: 0.54, green: 0.20, blue: 0.13)
 }
 
-private extension ActivePhase {
+extension ActivePhase {
     var timelineColor: Color {
         switch self {
         case .day:

@@ -9,10 +9,10 @@ final class ScheduleSettingsTests: XCTestCase {
     }
 
     func testPhaseTitlesUseUserFacingDayParts() {
-        XCTAssertEqual(ActivePhase.day.title, "Day")
-        XCTAssertEqual(ActivePhase.night.title, "Evening")
-        XCTAssertEqual(ActivePhase.sleep.title, "Bedtime")
-        XCTAssertEqual(ActivePhase.paused.title, "Paused")
+        XCTAssertEqual(ActivePhase.day.title, L10n.string("Day"))
+        XCTAssertEqual(ActivePhase.night.title, L10n.string("Evening"))
+        XCTAssertEqual(ActivePhase.sleep.title, L10n.string("Bedtime"))
+        XCTAssertEqual(ActivePhase.paused.title, L10n.string("Paused"))
         XCTAssertEqual(ActivePhase.night.rawValue, "night")
         XCTAssertEqual(ActivePhase.sleep.rawValue, "sleep")
     }
@@ -256,6 +256,174 @@ final class ScheduleSettingsTests: XCTestCase {
 
         XCTAssertEqual(scheduledProfile.phase, .day)
         XCTAssertEqual(scheduledProfile.profile, settings.day)
+    }
+
+    func testEffectiveIntervalsResolveDefaultOverlapWithoutGaps() {
+        let schedule = ScheduleSettings()
+        let intervals = schedule.phaseIntervals(on: date(hour: 12, minute: 0), calendar: testCalendar)
+
+        XCTAssertEqual(intervals.map(\.phase), [.sleep, .night, .day, .night])
+        XCTAssertEqual(intervals.map(\.start), [0, 4, 6, 20].map { date(hour: $0, minute: 0) })
+        XCTAssertEqual(intervals.last?.end, testCalendar.date(byAdding: .day, value: 1, to: date(hour: 0, minute: 0)))
+        XCTAssertTrue(schedule.configurationIssues(on: date(hour: 12, minute: 0), calendar: testCalendar).isEmpty)
+
+        // Check the whole day, including every exact switch minute.
+        for minute in 0..<1_440 {
+            let instant = date(hour: minute / 60, minute: minute % 60)
+            let matches = intervals.filter { instant >= $0.start && instant < $0.end }
+            XCTAssertEqual(matches.count, 1)
+            XCTAssertEqual(matches.first?.phase, schedule.phase(at: instant, calendar: testCalendar))
+        }
+    }
+
+    func testCrossMidnightBedtimeAndArbitraryMinutesArePreserved() {
+        var schedule = ScheduleSettings()
+        schedule.bedtime = TimeOfDay(hour: 23, minute: 7)
+        schedule.wakeTime = TimeOfDay(hour: 7, minute: 13)
+        let intervals = schedule.phaseIntervals(on: date(hour: 12, minute: 0), calendar: testCalendar)
+
+        XCTAssertEqual(intervals.map(\.phase), [.sleep, .day, .night, .sleep])
+        XCTAssertEqual(intervals.map(\.start), [
+            date(hour: 0, minute: 0), date(hour: 7, minute: 13),
+            date(hour: 20, minute: 0), date(hour: 23, minute: 7)
+        ])
+        XCTAssertEqual(schedule.configurationIssues(on: date(hour: 12, minute: 0), calendar: testCalendar), [.bedtimeOverridesDay])
+    }
+
+    func testEmptyWindowsAndDisabledBedtimeAreExplicit() {
+        var schedule = ScheduleSettings()
+        schedule.nightStart = schedule.nightEnd
+        schedule.bedtime = schedule.wakeTime
+        let today = date(hour: 12, minute: 0)
+
+        XCTAssertEqual(schedule.phaseIntervals(on: today, calendar: testCalendar).map(\.phase), [.day])
+        XCTAssertEqual(schedule.configurationIssues(on: today, calendar: testCalendar), [.emptyEveningWindow, .emptyBedtimeWindow])
+
+        schedule.sleepEnabled = false
+        XCTAssertEqual(schedule.configurationIssues(on: today, calendar: testCalendar), [.emptyEveningWindow])
+    }
+
+    func testBedtimeCanFullyOverrideEveningWithoutDuplicateIntervals() {
+        var schedule = ScheduleSettings()
+        schedule.bedtime = schedule.nightStart
+        schedule.wakeTime = schedule.nightEnd
+        let today = date(hour: 12, minute: 0)
+
+        XCTAssertEqual(schedule.phaseIntervals(on: today, calendar: testCalendar).map(\.phase), [.sleep, .day, .sleep])
+        XCTAssertEqual(schedule.configurationIssues(on: today, calendar: testCalendar), [.eveningFullyOverridden])
+        XCTAssertEqual(schedule.phase(at: date(hour: 6, minute: 0), calendar: testCalendar), .day)
+        XCTAssertEqual(schedule.phase(at: date(hour: 20, minute: 0), calendar: testCalendar), .sleep)
+    }
+
+    func testShortDaytimeBedtimeOverlapIsDetectedAtItsEdge() {
+        var schedule = ScheduleSettings()
+        schedule.bedtime = TimeOfDay(hour: 5, minute: 0)
+        schedule.wakeTime = TimeOfDay(hour: 6, minute: 1)
+
+        XCTAssertEqual(schedule.configurationIssues(on: date(hour: 12, minute: 0), calendar: testCalendar), [.bedtimeOverridesDay])
+    }
+
+    func testEffectiveIntervalsUseSolarBoundariesAndManualFallback() throws {
+        var schedule = ScheduleSettings()
+        schedule.mode = .sun
+        schedule.sleepEnabled = false
+        schedule.latitude = 43.6138
+        schedule.longitude = -116.3972
+        var calendar = testCalendar
+        calendar.timeZone = TimeZone(identifier: "America/Boise")!
+        let today = date(hour: 12, minute: 0, calendar: calendar)
+        let events = try XCTUnwrap(schedule.sunEvents(on: today, calendar: calendar))
+        let intervals = schedule.phaseIntervals(on: today, calendar: calendar)
+
+        XCTAssertEqual(intervals.map(\.phase), [.night, .day, .night])
+        XCTAssertEqual(intervals[1].start, events.sunrise)
+        XCTAssertEqual(intervals[2].start, events.sunset)
+
+        schedule.latitude = 200
+        XCTAssertEqual(schedule.phaseIntervals(on: today, calendar: calendar)[1].start, date(hour: 6, minute: 0, calendar: calendar))
+    }
+
+    func testEffectiveIntervalsCoverBothDSTDayLengths() throws {
+        var schedule = ScheduleSettings()
+        schedule.sleepEnabled = false
+        var calendar = testCalendar
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        for (month, day, hours) in [(3, 8, 23), (11, 1, 25)] {
+            let today = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12)))
+            let intervals = schedule.phaseIntervals(on: today, calendar: calendar)
+            XCTAssertEqual(intervals.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }, Double(hours * 3_600))
+            for (previous, next) in zip(intervals, intervals.dropFirst()) {
+                XCTAssertEqual(previous.end, next.start)
+            }
+        }
+    }
+
+    func testNearbyTransitionWindowsMeetAtEveningWithoutAProfileJump() {
+        var schedule = ScheduleSettings()
+        schedule.bedtime = TimeOfDay(hour: 22, minute: 0)
+        schedule.sleepTransitionSeconds = 14_400
+        let settings = LumaSettings(schedule: schedule)
+        let meeting = date(hour: 21, minute: 0)
+
+        let before = settings.scheduledProfile(at: meeting.addingTimeInterval(-0.001), calendar: testCalendar).profile
+        let after = settings.scheduledProfile(at: meeting.addingTimeInterval(0.001), calendar: testCalendar).profile
+        XCTAssertEqual(before.kelvin, settings.night.kelvin, accuracy: 0.001)
+        XCTAssertEqual(after.kelvin, settings.night.kelvin, accuracy: 0.001)
+        XCTAssertEqual(before.brightness, after.brightness, accuracy: 0.001)
+        XCTAssertEqual(before.dimOpacity, after.dimOpacity, accuracy: 0.001)
+    }
+
+    func testNearbyTransitionsAcrossMidnightAndShortBedtimeRemainContinuous() {
+        var schedule = ScheduleSettings()
+        schedule.nightStart = TimeOfDay(hour: 23, minute: 0)
+        schedule.bedtime = TimeOfDay(hour: 0, minute: 0)
+        schedule.wakeTime = TimeOfDay(hour: 0, minute: 30)
+        let settings = LumaSettings(schedule: schedule)
+
+        for meeting in [date(hour: 23, minute: 30), date(hour: 0, minute: 15)] {
+            let before = settings.scheduledProfile(at: meeting.addingTimeInterval(-0.001), calendar: testCalendar).profile
+            let after = settings.scheduledProfile(at: meeting.addingTimeInterval(0.001), calendar: testCalendar).profile
+            XCTAssertEqual(before.kelvin, after.kelvin, accuracy: 0.001)
+            XCTAssertEqual(before.brightness, after.brightness, accuracy: 0.001)
+            XCTAssertEqual(before.dimOpacity, after.dimOpacity, accuracy: 0.001)
+        }
+    }
+
+    func testZeroTransitionDurationsSwitchExactlyAtBoundary() {
+        var schedule = ScheduleSettings()
+        schedule.dayNightTransitionSeconds = 0
+        schedule.sleepTransitionSeconds = 0
+        let settings = LumaSettings(schedule: schedule)
+        let switchTime = date(hour: 20, minute: 0)
+
+        XCTAssertNil(schedule.phaseTransition(at: switchTime, calendar: testCalendar))
+        XCTAssertEqual(settings.scheduledProfile(at: switchTime.addingTimeInterval(-1), calendar: testCalendar).profile, settings.day)
+        XCTAssertEqual(settings.scheduledProfile(at: switchTime, calendar: testCalendar).profile, settings.night)
+    }
+
+    func testNextPhaseChangeUsesEffectiveBoundariesAcrossMidnight() throws {
+        let schedule = ScheduleSettings()
+        let next = try XCTUnwrap(schedule.nextPhaseChange(after: date(hour: 23, minute: 59), calendar: testCalendar))
+        XCTAssertEqual(next.phase, .sleep)
+        XCTAssertEqual(next.date, testCalendar.date(byAdding: .day, value: 1, to: date(hour: 0, minute: 0)))
+
+        var covering = schedule
+        covering.bedtime = TimeOfDay(hour: 19, minute: 0)
+        covering.wakeTime = TimeOfDay(hour: 7, minute: 0)
+        let morning = try XCTUnwrap(covering.nextPhaseChange(after: date(hour: 5, minute: 0), calendar: testCalendar))
+        XCTAssertEqual(morning.date, date(hour: 7, minute: 0))
+        XCTAssertEqual(morning.phase, .day)
+    }
+
+    func testNextPhaseChangeAtBoundarySkipsCurrentSwitchAndEmptyWindows() throws {
+        var schedule = ScheduleSettings()
+        let next = try XCTUnwrap(schedule.nextPhaseChange(after: date(hour: 4, minute: 0), calendar: testCalendar))
+        XCTAssertEqual(next.phase, .day)
+        XCTAssertEqual(next.date, date(hour: 6, minute: 0))
+
+        schedule.sleepEnabled = false
+        schedule.nightStart = schedule.nightEnd
+        XCTAssertNil(schedule.nextPhaseChange(after: date(hour: 12, minute: 0), calendar: testCalendar))
     }
 
     private func date(hour: Int, minute: Int, calendar: Calendar? = nil) -> Date {

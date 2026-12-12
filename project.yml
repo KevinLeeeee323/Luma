@@ -1,5 +1,6 @@
 name: Luma
 options:
+  developmentLanguage: en
   minimumXcodeGenVersion: 2.40.0
   deploymentTarget:
     macOS: "14.0"

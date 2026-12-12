@@ -70,7 +70,7 @@ final class DisplayController: ObservableObject {
 
         displayMaintenanceActivity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiatedAllowingIdleSystemSleep],
-            reason: "Keep Luma display adjustments active"
+            reason: L10n.string("Keep Luma display adjustments active")
         )
     }
 
@@ -179,9 +179,9 @@ final class DisplayController: ObservableObject {
             }
             overlayController.apply(profile: profile)
             runtime.usedOverlayFallback = true
-            runtime.lastError = "Display rejected direct gamma changes; using overlay fallback."
+            runtime.lastError = L10n.string("Display rejected direct gamma changes; using overlay fallback.")
         } else {
-            runtime.lastError = "Display rejected direct gamma changes and overlay fallback is disabled."
+            runtime.lastError = L10n.string("Display rejected direct gamma changes and overlay fallback is disabled.")
         }
     }
 

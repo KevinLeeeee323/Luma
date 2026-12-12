@@ -8,10 +8,10 @@ enum ActivePhase: String, Codable, CaseIterable {
 
     var title: String {
         switch self {
-        case .day: "Day"
-        case .night: "Evening"
-        case .sleep: "Bedtime"
-        case .paused: "Paused"
+        case .day: L10n.string("Day")
+        case .night: L10n.string("Evening")
+        case .sleep: L10n.string("Bedtime")
+        case .paused: L10n.string("Paused")
         }
     }
 }
@@ -24,8 +24,8 @@ enum ScheduleMode: String, Codable, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .sun: "Sunset to sunrise"
-        case .manual: "Manual hours"
+        case .sun: L10n.string("Sunset to sunrise")
+        case .manual: L10n.string("Manual hours")
         }
     }
 }
@@ -52,6 +52,36 @@ struct PhaseTransition: Equatable {
     var from: ActivePhase
     var to: ActivePhase
     var progress: Double
+}
+
+struct PhaseInterval: Equatable, Identifiable {
+    var start: Date
+    var end: Date
+    var phase: ActivePhase
+
+    var id: Date { start }
+}
+
+enum ScheduleIssue: String, Identifiable {
+    case emptyEveningWindow
+    case emptyBedtimeWindow
+    case bedtimeOverridesDay
+    case eveningFullyOverridden
+
+    var id: String { rawValue }
+
+    var message: String {
+        switch self {
+        case .emptyEveningWindow:
+            L10n.string("Evening start and end are equal, so the manual Evening window is empty.")
+        case .emptyBedtimeWindow:
+            L10n.string("Bedtime and Wake are equal, so the Bedtime window is empty.")
+        case .bedtimeOverridesDay:
+            L10n.string("Bedtime extends into Day hours and takes priority there too.")
+        case .eveningFullyOverridden:
+            L10n.string("Bedtime covers the entire Evening window today, so Evening is never active.")
+        }
+    }
 }
 
 struct ScheduleSettings: Codable, Equatable {
@@ -100,6 +130,62 @@ struct ScheduleSettings: Codable, Equatable {
         return .day
     }
 
+    /// The same half-open intervals used by `phase(at:)`, clipped to one local day.
+    /// Keeping dates (rather than assuming 1,440 minutes) also handles DST days.
+    func phaseIntervals(on date: Date, calendar: Calendar = .current) -> [PhaseInterval] {
+        let start = calendar.startOfDay(for: date)
+        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else {
+            return []
+        }
+
+        let changes = phaseChangeBoundaries(around: date, calendar: calendar)
+            .map(\.date)
+            .filter { $0 > start && $0 < end }
+        let boundaries = [start] + changes + [end]
+        return zip(boundaries, boundaries.dropFirst()).map { start, end in
+            let midpoint = start.addingTimeInterval(end.timeIntervalSince(start) / 2)
+            return PhaseInterval(start: start, end: end, phase: phase(at: midpoint, calendar: calendar))
+        }
+    }
+
+    func nextPhaseChange(after date: Date, calendar: Calendar = .current) -> (date: Date, phase: ActivePhase)? {
+        phaseChangeBoundaries(around: date, calendar: calendar)
+            .first(where: { $0.date > date })
+            .map { ($0.date, $0.to) }
+    }
+
+    func configurationIssues(on date: Date, calendar: Calendar = .current) -> [ScheduleIssue] {
+        var issues: [ScheduleIssue] = []
+        if !usesSolarCurve(at: date, calendar: calendar), nightStart == nightEnd {
+            issues.append(.emptyEveningWindow)
+        }
+        guard sleepEnabled else {
+            return issues
+        }
+        if bedtime == wakeTime {
+            issues.append(.emptyBedtimeWindow)
+            return issues
+        }
+
+        var withoutBedtime = self
+        withoutBedtime.sleepEnabled = false
+        let baseIntervals = withoutBedtime.phaseIntervals(on: date, calendar: calendar)
+        let effectiveIntervals = phaseIntervals(on: date, calendar: calendar)
+        let sleepIntervals = effectiveIntervals.filter { $0.phase == .sleep }
+        if baseIntervals.contains(where: { base in
+            base.phase == .day && sleepIntervals.contains { sleep in
+                max(base.start, sleep.start) < min(base.end, sleep.end)
+            }
+        }) {
+            issues.append(.bedtimeOverridesDay)
+        }
+        if baseIntervals.contains(where: { $0.phase == .night }),
+           !effectiveIntervals.contains(where: { $0.phase == .night }) {
+            issues.append(.eveningFullyOverridden)
+        }
+        return issues
+    }
+
     func sunEvents(on date: Date, calendar: Calendar = .current) -> SunCalculator.SunEvents? {
         guard hasValidSunCoordinates else {
             return nil
@@ -135,8 +221,16 @@ struct ScheduleSettings: Codable, Equatable {
         let boundaries = phaseChangeBoundaries(around: date, calendar: calendar)
         var nearest: (boundary: PhaseBoundary, distance: TimeInterval, progress: Double)?
 
-        for boundary in boundaries {
-            let duration = transitionSeconds(from: boundary.from, to: boundary.to)
+        for (index, boundary) in boundaries.enumerated() {
+            var duration = transitionSeconds(from: boundary.from, to: boundary.to)
+            // Each centered window can use at most half the gap on either side.
+            // Otherwise choosing the nearest boundary jumps between different blends.
+            if index > boundaries.startIndex {
+                duration = min(duration, boundary.date.timeIntervalSince(boundaries[index - 1].date))
+            }
+            if index + 1 < boundaries.endIndex {
+                duration = min(duration, boundaries[index + 1].date.timeIntervalSince(boundary.date))
+            }
             guard duration > 0 else {
                 continue
             }

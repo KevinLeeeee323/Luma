@@ -54,23 +54,20 @@ final class PreferencesStore: ObservableObject {
     }
 
     func applyPreset(_ preset: LumaPreset) {
-        guard let profiles = preset.profiles else {
-            settings.selectedPreset = .custom
-            return
-        }
-
         var updated = settings
+        if updated.selectedPreset == .custom {
+            updated.customProfiles = updated.activeProfiles
+        }
+        updated.activeProfiles = preset.profiles ?? updated.customProfiles
         updated.selectedPreset = preset
-        updated.day = profiles.day
-        updated.night = profiles.night
-        updated.sleep = profiles.sleep
         settings = updated
     }
 
     func markCustomPreset() {
-        if settings.selectedPreset != .custom {
-            settings.selectedPreset = .custom
-        }
+        var updated = settings
+        updated.selectedPreset = .custom
+        updated.customProfiles = updated.activeProfiles
+        settings = updated
     }
 
     func importSafeIrisPreferences() -> Bool {
@@ -112,8 +109,9 @@ final class PreferencesStore: ObservableObject {
         imported.schedule.dayNightTransitionSeconds = double(from: plist["NightTransitionDuration"]) ?? imported.schedule.dayNightTransitionSeconds
         imported.schedule.sleepTransitionSeconds = double(from: plist["SleepTransitionDuration"]) ?? imported.schedule.sleepTransitionSeconds
 
+        imported.selectedPreset = .custom
+        imported.customProfiles = imported.activeProfiles
         settings = imported
-        settings.selectedPreset = .custom
         return true
     }
 

@@ -14,15 +14,18 @@
 		49D311F7E64B25957BD2D2C5 /* SunCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69FBB6430826D90F900EC87C /* SunCalculator.swift */; };
 		4AFAE1D42AE8039D221308B1 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F31CA152F60B444CE0629449 /* AppDelegate.swift */; };
 		4F68376CDEAFA622629BCC6B /* DisplayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4518A779047271DDA1B72DEA /* DisplayController.swift */; };
+		52745E0CFD9F4DCAB318EF0B /* LocalizationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76529C62F3C7E28FF2551BB1 /* LocalizationTests.swift */; };
 		64370C9ADC68CD983BCB7471 /* ScheduleSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B928C23520C66A814B3D7C24 /* ScheduleSettingsTests.swift */; };
 		6A76344161370AA19D33C2B7 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE66FA1CACC3A8BA41DE59B6 /* MenuBarView.swift */; };
 		6A8BF184AF082D3C64FD3B5C /* ScheduleSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 705D19274AD9924C344393AF /* ScheduleSettings.swift */; };
 		762A875D3A3C06F6A6B7B0AB /* LumaPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD98F3E840A7E74443CCE36 /* LumaPreset.swift */; };
+		7B5D2D1B33FAF326AD05DE7D /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = AA14081F8C9C2EA63EDCDF5B /* Localizable.strings */; };
 		7DCFF9B0704DF6AC2E7AA536 /* PreferencesStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F66B2FB3309FF70F7711E562 /* PreferencesStore.swift */; };
 		82331AC0095C1974F3EF3A9C /* ColorTemperatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2987E7E74436B304FF2D46E0 /* ColorTemperatureTests.swift */; };
 		863030BA381470AB83C2BB62 /* LumaPresetTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5C7AFF41B1AD55A2BA25BC6 /* LumaPresetTests.swift */; };
 		A07C0333E99F836B609A474E /* OverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512A0E919CE3090201E82317 /* OverlayController.swift */; };
 		AA275BE380B7558509E462D6 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0C5A65312921C562F9563CE /* SettingsView.swift */; };
+		C19CF99C479415DE93437F6D /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569002F08588CA94037AE76E /* Localization.swift */; };
 		D5469B2F64F4B17C5ED965C6 /* SunCalculatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93A5B814FC5D99A966652685 /* SunCalculatorTests.swift */; };
 		D74E81A6B5D8158C0723D221 /* DisplayProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 205F48E667718E73B1D8602F /* DisplayProfile.swift */; };
 		D8B5CBA2CCB467CBB66DC3C2 /* ColorTemperature.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D40142EEEC9755BCEF7E13 /* ColorTemperature.swift */; };
@@ -47,20 +50,24 @@
 		2987E7E74436B304FF2D46E0 /* ColorTemperatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ColorTemperatureTests.swift; sourceTree = "<group>"; };
 		4518A779047271DDA1B72DEA /* DisplayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayController.swift; sourceTree = "<group>"; };
 		512A0E919CE3090201E82317 /* OverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayController.swift; sourceTree = "<group>"; };
+		569002F08588CA94037AE76E /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
 		6317FAA29F22A3EA8450208F /* LumaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LumaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		69FBB6430826D90F900EC87C /* SunCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunCalculator.swift; sourceTree = "<group>"; };
 		6C9658C81B528C2351FEAD47 /* LumaSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumaSettings.swift; sourceTree = "<group>"; };
 		705D19274AD9924C344393AF /* ScheduleSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleSettings.swift; sourceTree = "<group>"; };
+		76529C62F3C7E28FF2551BB1 /* LocalizationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizationTests.swift; sourceTree = "<group>"; };
 		7A7582FABF4E4DA1681C82EA /* TransitionCurveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitionCurveTests.swift; sourceTree = "<group>"; };
 		8173B8A494DF3FFAAC687170 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		8622749F5D1B6614FE2B1EC3 /* LumaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumaApp.swift; sourceTree = "<group>"; };
 		93A5B814FC5D99A966652685 /* SunCalculatorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SunCalculatorTests.swift; sourceTree = "<group>"; };
+		A67E68E7A8990E025D184BF6 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B928C23520C66A814B3D7C24 /* ScheduleSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduleSettingsTests.swift; sourceTree = "<group>"; };
 		C0C5A65312921C562F9563CE /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		C3D32A9F0AA7AD0C78BBAEC5 /* TransitionCurve.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransitionCurve.swift; sourceTree = "<group>"; };
 		CE47B2CD78600E8891E874C3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DE66FA1CACC3A8BA41DE59B6 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		DF8C531E464C9C4EDE2648C6 /* Luma.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Luma.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E1777CEA9C8448645D460F45 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		E1F839E16478C7F0B43BB928 /* RuntimeState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuntimeState.swift; sourceTree = "<group>"; };
 		E5C7AFF41B1AD55A2BA25BC6 /* LumaPresetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LumaPresetTests.swift; sourceTree = "<group>"; };
 		F13652FC913B1FACEEAB8446 /* PreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesStoreTests.swift; sourceTree = "<group>"; };
@@ -95,6 +102,7 @@
 				1601A8F6E440811A19621BC0 /* Info.plist */,
 				F7B8EB9E5BC798304FA24A89 /* App */,
 				71B4472CB3AD2E35BFAE9D9C /* Models */,
+				831886F2D8C0E4573C7B246C /* Resources */,
 				CEC16FCFB9E9FD15ADB23AFD /* Services */,
 				2D46185462B5B8617B6053BC /* Stores */,
 				E9A7A282B1B94F45577C9334 /* Support */,
@@ -124,6 +132,14 @@
 			);
 			sourceTree = "<group>";
 		};
+		831886F2D8C0E4573C7B246C /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AA14081F8C9C2EA63EDCDF5B /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
 		90CFB4B53B5F9EF91D718FC2 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -147,6 +163,7 @@
 			children = (
 				2987E7E74436B304FF2D46E0 /* ColorTemperatureTests.swift */,
 				8173B8A494DF3FFAAC687170 /* Info.plist */,
+				76529C62F3C7E28FF2551BB1 /* LocalizationTests.swift */,
 				E5C7AFF41B1AD55A2BA25BC6 /* LumaPresetTests.swift */,
 				F13652FC913B1FACEEAB8446 /* PreferencesStoreTests.swift */,
 				B928C23520C66A814B3D7C24 /* ScheduleSettingsTests.swift */,
@@ -160,6 +177,7 @@
 			isa = PBXGroup;
 			children = (
 				F2D40142EEEC9755BCEF7E13 /* ColorTemperature.swift */,
+				569002F08588CA94037AE76E /* Localization.swift */,
 				69FBB6430826D90F900EC87C /* SunCalculator.swift */,
 				C3D32A9F0AA7AD0C78BBAEC5 /* TransitionCurve.swift */,
 			);
@@ -234,6 +252,7 @@
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 751CBF99010567D043B5DA42;
 			minimizedProjectReferenceProxies = 1;
@@ -254,6 +273,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2E17368994AA57167BE71D28 /* Assets.xcassets in Resources */,
+				7B5D2D1B33FAF326AD05DE7D /* Localizable.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -268,6 +288,7 @@
 				D8B5CBA2CCB467CBB66DC3C2 /* ColorTemperature.swift in Sources */,
 				4F68376CDEAFA622629BCC6B /* DisplayController.swift in Sources */,
 				D74E81A6B5D8158C0723D221 /* DisplayProfile.swift in Sources */,
+				C19CF99C479415DE93437F6D /* Localization.swift in Sources */,
 				FFD76A09DEFE3E5CB5BDE8CD /* LumaApp.swift in Sources */,
 				762A875D3A3C06F6A6B7B0AB /* LumaPreset.swift in Sources */,
 				32CC73949C5A199CC5C85839 /* LumaSettings.swift in Sources */,
@@ -287,6 +308,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				82331AC0095C1974F3EF3A9C /* ColorTemperatureTests.swift in Sources */,
+				52745E0CFD9F4DCAB318EF0B /* LocalizationTests.swift in Sources */,
 				863030BA381470AB83C2BB62 /* LumaPresetTests.swift in Sources */,
 				F6454A349CC94685BF6A6DE5 /* PreferencesStoreTests.swift in Sources */,
 				64370C9ADC68CD983BCB7471 /* ScheduleSettingsTests.swift in Sources */,
@@ -304,6 +326,18 @@
 			targetProxy = 277A193FE4C68A777257EF0D /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		AA14081F8C9C2EA63EDCDF5B /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				A67E68E7A8990E025D184BF6 /* en */,
+				E1777CEA9C8448645D460F45 /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
 		1882B0980A47A72FB926BD6B /* Release */ = {
