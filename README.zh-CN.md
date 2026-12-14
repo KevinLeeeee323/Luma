@@ -4,6 +4,8 @@
 
 Luma 是一款面向 Apple Silicon Mac 的原生菜单栏工具，通过色温、亮度和变暗调节，以及按日间、晚间和就寝时段自动切换的显示配置，调整屏幕观感。项目采用独立实现。
 
+这是 KevinLeeeee323 基于 [Connor Hountalas 的 Luma](https://github.com/chountalas/Luma) 独立维护的 fork。发布标签使用 `-fork.N` 区分版本，并保留上游的 MIT 版权与许可声明。
+
 <p align="center">
   <img src="docs/luma-panel-20261212.png" alt="Luma 菜单栏面板，显示日夜时间图、预置菜单以及色温、亮度和变暗滑块" width="360">
 </p>
@@ -50,21 +52,11 @@ Luma 支持英文和简体中文，默认跟随 Mac 的应用首选语言。在�
 
 ## 下载与安装
 
-通过 Homebrew 安装上游发布版：
+从[本 fork 的 Releases](https://github.com/KevinLeeeee323/Luma/releases) 下载 DMG 或 ZIP。退出正在运行的 Luma，将 `Luma.app` 放入 `/Applications`（应用程序），再从新位置启动。应用标识保持一致，替换已有版本会保留设置；同一时间只运行一份 Luma。
 
-```bash
-brew install --cask chountalas/tap/luma
-```
+本 fork 的构建采用**临时签名，未经 Apple 公证**。macOS 可能拦截首次启动；确认下载来源后，可按 [Apple 的说明](https://support.apple.com/en-us/102445)，在“隐私与安全性”中允许打开。每次发布均附带 `checksums.txt`、`LICENSE.txt` 和 `NOTICE.md`。
 
-更新上游发布版：
-
-```bash
-brew upgrade --cask luma
-```
-
-也可以从[上游 Releases](https://github.com/chountalas/Luma/releases) 下载最新的 `Luma-*-arm64.dmg`，打开后将 Luma 拖入“应用程序”。本分支新增的功能是否已包含在上游发布版中，以对应版本的发布说明为准；体验本分支修改可按下文从源码编译。
-
-上游公开发布版使用 Developer ID 签名并经过 Apple 公证。本地从源码构建或打包的版本默认采用临时签名，不等同于已公证的公开发布版。
+如需原作者的版本，可前往[上游 Releases](https://github.com/chountalas/Luma/releases)，或运行 `brew install --cask chountalas/tap/luma`。上游采用自己的签名与发布流程，该 Homebrew 安装命令不会安装本 fork 的新增改动。
 
 ## 隐私
 
@@ -85,16 +77,23 @@ Luma 将自身设置保存在本机的 macOS 应用偏好设置中。可选的 I
 ## 打包应用
 
 ```bash
-./script/package_release.sh
+RELEASE_LABEL=0.1.11-fork.1 BUILD_NUMBER=2 ./script/package_release.sh
 ```
 
 生成文件：
 
-- `dist/Luma-0.1.11-arm64.dmg`
-- `dist/Luma-0.1.11-arm64.zip`
+- `dist/Luma-0.1.11-fork.1-arm64.dmg`
+- `dist/Luma-0.1.11-fork.1-arm64.zip`
 - `dist/checksums.txt`
+- `dist/LICENSE.txt` 和 `dist/NOTICE.md`，同时包含在应用和 DMG 内
 
-本地打包默认使用临时签名。若要公开分发经过 Apple 公证的版本，需要将 `CODE_SIGN_IDENTITY` 设为 Developer ID Application 证书，并对 DMG 进行公证。
+应用内的数字版本来自 `project.yml`，`RELEASE_LABEL` 用于区分 fork 下载版本。本地默认采用临时签名。如需公证，请准备自己的 `CODE_SIGN_IDENTITY` 和 `NOTARY_PROFILE`，然后使用 `script/release.sh`。
+
+## 自动发布 fork 版本
+
+在 `codex/fork-releases` 分支中，先新增 `docs/releases/<标签>.md` 发布说明并提交，再推送形如 `v0.1.11-fork.2` 的附注标签，数字版本须与 `project.yml` 一致。[发布工作流](.github/workflows/build-release.yml) 会运行测试，构建并验证 arm64 DMG/ZIP，保存 Actions 产物，最后发布到本仓库的 GitHub Releases。流程使用 GitHub 内置令牌和临时签名。
+
+只构建、不发布时，可运行 `gh workflow run build-release.yml --ref codex/fork-releases`，然后在对应的 Actions 运行记录中下载文件。标签构建必须有对应的发布说明，所有检查及附件上传成功后才会公开发布。
 
 ## 参与贡献
 

@@ -4,6 +4,8 @@
 
 Luma is a clean-room, native Apple Silicon macOS menu bar utility for screen warmth, dimming, and scheduled day/night display profiles.
 
+This is KevinLeeeee323's independently maintained fork of [Connor Hountalas's Luma](https://github.com/chountalas/Luma). Fork downloads use `-fork.N` version tags and preserve the upstream MIT copyright and license.
+
 <p align="center">
   <img src="docs/luma-panel-20261212.png" alt="Luma menu bar panel showing the day/night arc, preset menu, and warmth, brightness, and dim sliders" width="360">
 </p>
@@ -50,21 +52,11 @@ The current overlay fallback uses color temperature and Dim to determine the ove
 
 ## Download And Install
 
-With Homebrew:
+Download the DMG or ZIP from [this fork's Releases](https://github.com/KevinLeeeee323/Luma/releases). Quit Luma, copy `Luma.app` into `/Applications`, and open that copy. Replacing an existing installation preserves settings because the app identifier is unchanged. Run one copy of Luma at a time.
 
-```bash
-brew install --cask chountalas/tap/luma
-```
+Fork builds are **ad-hoc signed and not notarized by Apple**. macOS may block the first launch; after checking the download's source, follow [Apple's instructions](https://support.apple.com/en-us/102445) to open it through Privacy & Security. `checksums.txt`, `LICENSE.txt`, and `NOTICE.md` accompany every release.
 
-To update later:
-
-```bash
-brew upgrade --cask luma
-```
-
-Download the latest `Luma-*-arm64.dmg` from the [Releases](https://github.com/chountalas/Luma/releases) page, open it, and drag Luma into Applications.
-
-Public builds are signed with a Developer ID and notarized by Apple, so they open without a Gatekeeper warning. To build from source instead, see below.
+For the original author's version, use the [upstream Releases](https://github.com/chountalas/Luma/releases) or `brew install --cask chountalas/tap/luma`. Those downloads have their own signing and release policy; upstream Homebrew does not install this fork's changes.
 
 ## Privacy
 
@@ -85,16 +77,23 @@ Quit other display-filter apps before using Luma as the daily driver. Running mu
 ## Package A Downloadable App
 
 ```bash
-./script/package_release.sh
+RELEASE_LABEL=0.1.11-fork.1 BUILD_NUMBER=2 ./script/package_release.sh
 ```
 
 This produces:
 
-- `dist/Luma-0.1.11-arm64.dmg`
-- `dist/Luma-0.1.11-arm64.zip`
+- `dist/Luma-0.1.11-fork.1-arm64.dmg`
+- `dist/Luma-0.1.11-fork.1-arm64.zip`
 - `dist/checksums.txt`
+- `dist/LICENSE.txt` and `dist/NOTICE.md`, also included inside the app and DMG
 
-The local package is signed ad hoc by default. For a no-warning public download, set `CODE_SIGN_IDENTITY` to a Developer ID Application certificate and notarize the DMG.
+The numeric app version comes from `project.yml`; `RELEASE_LABEL` distinguishes fork downloads. Local builds are signed ad hoc by default. To notarize a release, use your own `CODE_SIGN_IDENTITY` and `NOTARY_PROFILE` with `script/release.sh`.
+
+## Automated Fork Releases
+
+On `codex/fork-releases`, add release notes at `docs/releases/<tag>.md`, commit the changes, then push an annotated tag such as `v0.1.11-fork.2`. Its numeric version must match `project.yml`. The [release workflow](.github/workflows/build-release.yml) runs tests, builds arm64 DMG/ZIP packages, verifies them, uploads Actions artifacts, and publishes a GitHub Release in this repository. It uses GitHub's built-in token and ad-hoc signing.
+
+For a build without publishing, run `gh workflow run build-release.yml --ref codex/fork-releases`. Download the resulting files from the Actions run. A tag build requires matching release notes and publishes only after all checks and asset uploads succeed.
 
 ## Contributing
 
